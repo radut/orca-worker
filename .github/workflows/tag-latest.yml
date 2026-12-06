@@ -32,4 +32,4 @@ jobs:
           set -eu
           image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')/orca-worker"
           docker buildx imagetools inspect "$image@$DIGEST" >/dev/null
-          docker buildx imagetools create --tag "$image:latest" "$image@$DIGEST"
+          docker buildx imagetools create --prefer-index=false --tag "$image:latest" "$image@$DIGEST"
