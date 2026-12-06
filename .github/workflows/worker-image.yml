@@ -105,6 +105,8 @@ jobs:
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -r .digest)
           printf '%s' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
           echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          # latest follows the newest delivery; only the version tags are immutable
+          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$digest"
 
       - uses: azure/setup-helm@v4
 
