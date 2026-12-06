@@ -1,0 +1,35 @@
+name: tag-latest
+
+# Points ghcr.io/<owner>/orca-worker:latest at an already published digest (by hand, e.g. to roll latest back).
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: sha256:<64 hex> of a published orca-worker image
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - name: Check input
+        run: printf '%s' "$DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' || { echo "bad digest" >&2; exit 1; }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag latest
+        run: |
+          set -eu
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')/orca-worker"
+          docker buildx imagetools inspect "$image@$DIGEST" >/dev/null
+          docker buildx imagetools create --tag "$image:latest" "$image@$DIGEST"
